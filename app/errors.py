@@ -130,6 +130,8 @@ def _reason_fr(error: Mapping[str, Any]) -> str:
             return f"doit être supérieur ou égal à {ctx.get('ge')}"
         case "less_than_equal":
             return f"doit être inférieur ou égal à {ctx.get('le')}"
+        case "string_too_short":
+            return "ne doit pas être vide"
         case _:
             return str(error.get("msg", "valeur invalide"))
 

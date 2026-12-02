@@ -80,3 +80,34 @@ git add .env.example app/config.py app/main.py app/cache tests/cache tests/test_
 git commit -m "feat(cache): two-level in-memory cache"
 
 As I suggested earlier, this is a good point to start a fresh session: commit, run /clear, then "Read AGENTS.md and the 14 plan, do step 6". The memory notes will carry your workflow over.
+
+## Stap 06
+
+ GET /api/v1/buildings and GET /api/v1/rooms now work on the mock provider. ruff format, ruff check, mypy --strict and pytest are all clean, with 161 tests passing (up from 122). I haven't committed anything.
+
+What changed
+- New app/api/ package:
+  - deps.py gives the routes the cache and the status rules.
+  - views.py turns internal data into the contract JSON. Step 7 will reuse it for the room detail.
+  - buildings.py and rooms.py are the two routes.
+- app/main.py: mounts both routers under /api/v1. The status rules are built once at startup.
+- app/domain/text.py: the case- and accent-insensitive comparison used by the maintenance rule is now shared, so the filters and the name sort use it too. status.py imports it and behaves the same.
+- app/errors.py: an empty value such as ?building= now gets a French 400 message: "ne doit pas être vide".
+- /rooms:
+  - Statuses are computed on each request from the cached events and the current time.
+  - filters only lists the filters that were given (Q10), and count is the number of rooms returned.
+  - When nothing is cached and Google is down, the response is a 503. When data is cached, the stale data is served.
+- Tests (tests/api/): they run the real app on the mock scenario and cover each filter, combinations, the contract example queries, every sort in both orders, the 9 kinds of invalid parameter, the 503 case and stale data being served.
+
+Choices for you to check
+1. sort=status order: I went from most to least available: available, upcoming, occupied, maintenance. Ties are broken by name. The brief doesn't define this order.
+2. Case and accents: Q11 asks for case-insensitive filters. I also made them accent-insensitive (type=reunion matches "Réunion"), and applied the same to the values of status, sort and order (sort=STATUS works).
+3. Default order: with no sort, rooms come back by code, and order=desc reverses that.
+4. Empty filters: ?building= and ?type= return a 400 rather than an empty list.
+5. Unknown building: if a room's buildingId isn't in the building list, the room gets {"id": X, "name": X} instead of null, so ?building=X still finds it.
+
+Swagger still lists FastAPI's default 422 response, which we never send because it's remapped to 400. I've left that for the OpenAPI clean-up in step 11.
+
+## other
+
+sdk google workspace python

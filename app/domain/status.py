@@ -10,20 +10,14 @@ Priority: maintenance > occupied > upcoming > available.
 """
 
 import re
-import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from app.config import Settings
 from app.domain.calendar import CalendarEvent
+from app.domain.text import fold
 from app.schemas.common import RoomStatus
-
-
-def _fold(text: str) -> str:
-    """Lowercase and strip accents: "Maintenance Électrique" -> "maintenance electrique"."""
-    decomposed = unicodedata.normalize("NFKD", text.casefold())
-    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +34,7 @@ class StatusRules:
     _maintenance_re: re.Pattern[str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        words = [re.escape(_fold(k.strip())) for k in self.maintenance_keywords if k.strip()]
+        words = [re.escape(fold(k.strip())) for k in self.maintenance_keywords if k.strip()]
         if not words:
             raise ValueError("at least one maintenance keyword is required")
         # frozen dataclass: set the derived field through object.__setattr__
@@ -54,7 +48,7 @@ class StatusRules:
         )
 
     def is_maintenance(self, event: CalendarEvent) -> bool:
-        return self._maintenance_re.search(_fold(event.title)) is not None
+        return self._maintenance_re.search(fold(event.title)) is not None
 
     def evaluate(self, events: Iterable[CalendarEvent], now: datetime) -> RoomState:
         """Status of one room at `now`, from the events of its calendar (any order)."""
