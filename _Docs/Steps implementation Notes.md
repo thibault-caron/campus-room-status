@@ -164,6 +164,33 @@ Decisions for you to confirm (not yet in 08-open-questions.md)
 
 Not covered: there's no HTTP-level test for degraded. To make the cache expire, the test needs the fake clock, which the app doesn't accept, so that case is tested by calling health_report directly on the cache object.
 
+## Step 9
+
+requests over the limit now get a 429 in the standard error format. All checks pass (ruff, ruff format, mypy strict, pytest: 199 tests). Nothing is committed.
+
+I didn't use slowapi, which the plan named. Once wired in, it never limited anything, even with a limit of 3 per minute. On FastAPI 0.165, routes from included routers no longer appear in app.routes. slowapi's middleware looks routes up there, finds nothing, and lets every request through without an error. I removed it and wrote a ~50-line middleware on limits, the library slowapi uses for its counting. The dependency is now limits instead of slowapi.
+
+What changed
+- app/rate_limit.py (new): RATE_LIMIT requests per client IP, one budget shared by all /api/v1 routes, counted in memory. Over the limit, it returns 429 RATE_LIMIT_EXCEEDED with a Retry-After header in seconds; the message gives the same number.
+- Not counted: /api/v1/health, plus /docs and /openapi.json. Unknown URLs under /api/v1 do count.
+- app/config.py: RATE_LIMIT is checked at startup, so a value like lots or 100/fortnight fails right away. Several limits can be combined, e.g. 10/second;100/minute.
+- Swagger: the four data routes now list a 429 response; /health doesn't.
+- Docs: .env.example, 09-tech-stack-python.md and 14-development-plan.md now describe limits instead of slowapi.
+- tests/api/test_rate_limit.py covers:
+  - the 429 body and header;
+  - the budget being shared across routes;
+  - /health and the docs pages not counting;
+  - unknown API URLs counting;
+  - separate counts per client IP;
+  - the 429 showing in OpenAPI;
+  - invalid RATE_LIMIT values.
+
+Decisions to confirm
+1. One shared budget per IP, not one per route. This is my reading of Q12 ("100 req/min/IP").
+2. Unknown /api/v1/... URLs count against the budget.
+3. Reverse proxies: behind a proxy, every client would share the proxy's IP, and therefore one budget. uvicorn has to run with --proxy-headers --forwarded-allow-ips=…. I noted this in the module; it belongs in the step 11 install docs and the step 12 Docker setup.
+4. Counts are per process. With several uvicorn workers, each one counts separately. That matches the in-memory cache.
+
 ## other
 
 sdk google workspace python

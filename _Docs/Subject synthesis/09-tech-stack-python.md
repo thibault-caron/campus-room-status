@@ -12,7 +12,7 @@
 | Google APIs | **google-api-python-client** (`discovery.build("admin","directory_v1")`, `build("calendar","v3")`) | Official clients; batch requests supported |
 | In-memory cache | Custom small TTL cache (dict + timestamps + `asyncio.Lock`) or **cachetools** | Need stale-while-revalidate + serve-stale-on-error, which off-the-shelf TTL caches don't do → a ~100-line custom layer is clearer and good presentation material |
 | Background refresh | **asyncio tasks** on lifespan startup (or **APScheduler**) | Warm-up at startup + periodic refresh |
-| Rate limiting (429) | **slowapi** | Drop-in limiter for FastAPI |
+| Rate limiting (429) | **limits** + small ASGI middleware | slowapi was the first choice, but its middleware cannot see routes of included routers on recent FastAPI (seen on 0.165) and exempts everything |
 | Server | **uvicorn** | ASGI server |
 | Tests | **pytest**, **pytest-asyncio**, **httpx** (TestClient), **respx**/mocks, **freezegun** / `time-machine` | Unit tests of status rules with a frozen clock; Google mocked |
 | Quality | **ruff** (lint + format), **mypy** | |

@@ -27,6 +27,7 @@ from app.errors import (
     GoogleUnavailable,
     InvalidDateRange,
     InvalidParameter,
+    RateLimitExceeded,
     RoomNotFound,
     error_responses,
 )
@@ -100,7 +101,7 @@ def sort_rooms(rooms: Sequence[Room], sort: SortField | None, order: Order) -> l
     "/rooms",
     summary="Liste des salles avec leur statut en temps réel",
     response_model=RoomsResponse,
-    responses=error_responses(InvalidParameter, GoogleUnavailable),
+    responses=error_responses(InvalidParameter, GoogleUnavailable, RateLimitExceeded),
 )
 async def list_rooms(
     data: Data,
@@ -153,7 +154,7 @@ def find_room(directory: Directory, code: str) -> DomainRoom:
     "/rooms/{code}",
     summary="Détail d'une salle et son planning du jour",
     response_model=RoomDetailResponse,
-    responses=error_responses(RoomNotFound, GoogleUnavailable),
+    responses=error_responses(RoomNotFound, GoogleUnavailable, RateLimitExceeded),
 )
 async def get_room(data: Data, rules: Rules, settings: Config, code: str) -> RoomDetailResponse:
     directory = await data.directory()
@@ -175,7 +176,7 @@ async def get_room(data: Data, rules: Rules, settings: Config, code: str) -> Roo
     "/rooms/{code}/schedule",
     summary="Planning d'une salle sur une période",
     response_model=ScheduleResponse,
-    responses=error_responses(InvalidParameter, RoomNotFound, GoogleUnavailable),
+    responses=error_responses(InvalidParameter, RoomNotFound, GoogleUnavailable, RateLimitExceeded),
 )
 async def get_room_schedule(
     data: Data,

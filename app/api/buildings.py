@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from app.api.deps import Data
 from app.api.views import building_view
 from app.clock import now_utc
-from app.errors import GoogleUnavailable, error_responses
+from app.errors import GoogleUnavailable, RateLimitExceeded, error_responses
 from app.schemas import BuildingsResponse
 
 router = APIRouter(tags=["Bâtiments"])
@@ -13,7 +13,7 @@ router = APIRouter(tags=["Bâtiments"])
     "/buildings",
     summary="Liste des bâtiments",
     response_model=BuildingsResponse,
-    responses=error_responses(GoogleUnavailable),
+    responses=error_responses(GoogleUnavailable, RateLimitExceeded),
 )
 async def list_buildings(data: Data) -> BuildingsResponse:
     directory = await data.directory()

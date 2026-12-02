@@ -13,6 +13,7 @@ from app.config import Settings, get_settings
 from app.domain.status import StatusRules
 from app.errors import register_error_handlers
 from app.providers import create_provider
+from app.rate_limit import RateLimitMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(rooms_router)
     api.include_router(health_router)
     app.include_router(api)
+    app.add_middleware(
+        RateLimitMiddleware,
+        rate_limit=settings.rate_limit,
+        prefix=settings.api_prefix,
+        exempt_paths=[f"{settings.api_prefix}/health"],
+    )
 
     return app
 
