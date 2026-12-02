@@ -51,8 +51,18 @@ def buildings_from_google(items: Iterable[Json]) -> list[Building]:
 # --- Admin SDK: resources.calendars -------------------------------------------------------
 
 
+ROOM_CATEGORY = "CONFERENCE_ROOM"
+
+
 def room_from_google(raw: Json) -> Room | None:
-    """One calendar resource -> Room, or None (logged) when it cannot be exposed."""
+    """One calendar resource -> Room, or None when it is not an exposable room.
+
+    Only `CONFERENCE_ROOM` resources are rooms; `OTHER` (bikes, projectors...) and legacy
+    `CATEGORY_UNKNOWN` resources are ignored.
+    """
+    if raw.get("resourceCategory") != ROOM_CATEGORY:
+        logger.debug("Skipping resource %s: not a CONFERENCE_ROOM", raw.get("resourceId"))
+        return None
     code = (raw.get("resourceName") or "").strip()
     calendar_id = raw.get("resourceEmail")
     if not code or not calendar_id:

@@ -87,6 +87,11 @@ def test_room_fallbacks() -> None:
     assert (room.building_id, room.floor, room.capacity) == (None, None, 0)
 
 
+@pytest.mark.parametrize("category", ["OTHER", "CATEGORY_UNKNOWN", None])
+def test_only_conference_rooms_are_rooms(category: str | None) -> None:
+    assert room_from_google(resource(resourceCategory=category)) is None
+
+
 @pytest.mark.parametrize("missing", ["resourceName", "resourceEmail"])
 def test_unusable_resources_are_skipped(missing: str) -> None:
     assert room_from_google(resource(**{missing: None})) is None

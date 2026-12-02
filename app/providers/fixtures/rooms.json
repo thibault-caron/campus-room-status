@@ -99,5 +99,16 @@
     "resourceType": "Box",
     "generatedResourceName": "BOX-01 (4)",
     "capacity": 4
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000009",
+    "resourceName": "VIDEOPROJ-01",
+    "resourceEmail": "c_videoproj-01@resource.calendar.google.com",
+    "resourceCategory": "OTHER",
+    "resourceType": "Vidéoprojecteur",
+    "generatedResourceName": "(Vidéoprojecteur)-BAT-A-1-VIDEOPROJ-01",
+    "buildingId": "BAT-A",
+    "floorName": "1"
   }
 ]

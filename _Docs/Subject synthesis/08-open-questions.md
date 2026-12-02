@@ -58,6 +58,8 @@ Rules:
   loaded: a warning is logged and the resource with the smallest `resourceId` wins
   (deterministic).
 - `resourceEmail` stays internal (used as the Calendar `calendarId`).
+- Only resources with `resourceCategory = CONFERENCE_ROOM` are rooms. `OTHER` resources
+  (bikes, projectors…) and legacy `CATEGORY_UNKNOWN` ones are ignored.
 
 ## Q2 — Maintenance
 

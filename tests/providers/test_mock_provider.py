@@ -40,7 +40,7 @@ async def test_buildings_and_rooms(provider: MockProvider) -> None:
     rooms = await provider.list_rooms()
     assert [b.id for b in buildings] == ["BAT-A", "BAT-B"]
     assert buildings[0].address == "10 rue de l'Innovation, 69000 Lyon"
-    assert len(rooms) == 8
+    assert len(rooms) == 8  # VIDEOPROJ-01 (category OTHER) is not a room
     box = next(r for r in rooms if r.code == "BOX-01")
     assert (box.building_id, box.floor, box.name) == (None, None, "BOX-01")
 
