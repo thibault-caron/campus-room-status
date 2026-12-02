@@ -3,7 +3,7 @@
 from app.schemas.buildings import Building, BuildingsResponse
 from app.schemas.common import BuildingRef, Event, RoomStatus, UtcDatetime
 from app.schemas.errors import ErrorDetail, ErrorResponse
-from app.schemas.health import HealthResponse
+from app.schemas.health import HealthResponse, HealthStatus
 from app.schemas.rooms import (
     Period,
     Room,
@@ -22,6 +22,7 @@ __all__ = [
     "ErrorResponse",
     "Event",
     "HealthResponse",
+    "HealthStatus",
     "Period",
     "Room",
     "RoomDetail",

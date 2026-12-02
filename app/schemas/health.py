@@ -4,9 +4,11 @@ from pydantic import BaseModel, Field
 
 from app.schemas.common import UtcDatetime
 
+HealthStatus = Literal["healthy", "degraded", "unhealthy"]
+
 
 class HealthResponse(BaseModel):
-    status: Literal["healthy", "degraded", "unhealthy"] = Field(
+    status: HealthStatus = Field(
         description="`degraded`: serving cached data while Google is unreachable. "
         "`unhealthy`: no data available."
     )

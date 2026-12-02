@@ -163,6 +163,11 @@ class CampusData:
         return await self._schedules.get((room.calendar_id, start, end), load)
 
     @property
+    def has_data(self) -> bool:
+        """Both levels are cached (fresh or stale), so every live endpoint can answer."""
+        return self._directory.peek() is not None and self._window.peek() is not None
+
+    @property
     def last_sync(self) -> datetime | None:
         """When the events (the live data) were last fetched successfully."""
         return self._window.fetched_at

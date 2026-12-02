@@ -135,6 +135,35 @@ Decisions made:
 4. The dates are checked before the room lookup, so an unknown room with a bad date range gets a 400, not a 404.
 5. When Google is down, today's schedule is still served from the cache. A period that was never fetched returns 503.
 
+## step 08
+
+Step 8 is in place: GET /api/v1/health now works, and ruff, ruff format, mypy (strict) and pytest all pass (189 tests). Nothing is committed.
+
+What changed
+- app/api/health.py (new): the route and a health_report(data) function. It reads only the cache and never calls Google itself, so the endpoint stays cheap.
+  - healthy: data is cached and the last calls to both Google APIs succeeded.
+  - degraded: data is cached, but the last call to one of the APIs failed, so old data is being served.
+  - unhealthy: nothing is cached, so the other endpoints return 503.
+  - *_connected: true only if the last call to that API succeeded.
+  - last_sync: when the room events were last refreshed successfully.
+  - response_time_ms: how long the most recent successful Google call took, as decided in Q9. It is 0 before any call.
+  - version: comes from the package metadata.
+- CampusData.has_data: true when both the room list and the events are cached, even if they are out of date.
+- HealthStatus: a named type in app/schemas/health.py, used by the route.
+- app/main.py: the health route is now registered.
+- tests/api/test_health.py: 7 tests.
+  - The healthy response, checked field by field.
+  - unhealthy with HTTP 503 for each failure switch at startup (admin, calendar, both).
+  - The 503 response appears in OpenAPI.
+  - With a fake clock: healthy → degraded → healthy when Calendar fails then recovers, and degraded when Admin fails.
+
+Decisions for you to confirm (not yet in 08-open-questions.md)
+1. unhealthy returns HTTP 503 (the body still has the health format), while degraded returns 200. This lets the Docker healthcheck in step 12 and load balancers spot it without reading the body. If you'd rather always return 200, delete two lines in get_health.
+2. A connection flag is false if the API has never been called. For example, with MOCK_FAIL_ADMIN, Calendar is never reached at startup, so google_calendar_api_connected is false too.
+3. A failed call for a /schedule period outside today and tomorrow also counts. It sets Calendar to disconnected, so health shows degraded until the next Calendar call succeeds.
+
+Not covered: there's no HTTP-level test for degraded. To make the cache expire, the test needs the fake clock, which the app doesn't accept, so that case is tested by calling health_report directly on the cache object.
+
 ## other
 
 sdk google workspace python

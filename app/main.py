@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app import __version__
-from app.api import buildings_router, rooms_router
+from app.api import buildings_router, health_router, rooms_router
 from app.cache import CampusData
 from app.config import Settings, get_settings
 from app.domain.status import StatusRules
@@ -47,7 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = APIRouter(prefix=settings.api_prefix)
     api.include_router(buildings_router)
     api.include_router(rooms_router)
-    # The health router is included in step 8.
+    api.include_router(health_router)
     app.include_router(api)
 
     return app
