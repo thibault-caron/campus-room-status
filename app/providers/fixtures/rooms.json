@@ -1,0 +1,103 @@
+[
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000001",
+    "resourceName": "AMPHI-A",
+    "resourceEmail": "c_amphi-a@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "Cours magistral",
+    "userVisibleDescription": "Amphithéâtre A",
+    "generatedResourceName": "BAT-A-1-AMPHI-A (150)",
+    "buildingId": "BAT-A",
+    "floorName": "1",
+    "capacity": 150
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000002",
+    "resourceName": "LAB-INFO-1",
+    "resourceEmail": "c_lab-info-1@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "TP",
+    "userVisibleDescription": "Laboratoire Informatique 1",
+    "generatedResourceName": "BAT-A-2-LAB-INFO-1 (30)",
+    "buildingId": "BAT-A",
+    "floorName": "2",
+    "capacity": 30
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000003",
+    "resourceName": "LAB-INFO-2",
+    "resourceEmail": "c_lab-info-2@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "TP",
+    "userVisibleDescription": "Laboratoire Informatique 2",
+    "generatedResourceName": "BAT-A-2-LAB-INFO-2 (24)",
+    "buildingId": "BAT-A",
+    "floorName": "2",
+    "capacity": 24
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000004",
+    "resourceName": "SALLE-A101",
+    "resourceEmail": "c_salle-a101@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "TD",
+    "userVisibleDescription": "Salle A101",
+    "generatedResourceName": "BAT-A-1-SALLE-A101 (40)",
+    "buildingId": "BAT-A",
+    "floorName": "1",
+    "capacity": 40
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000005",
+    "resourceName": "AMPHI-B",
+    "resourceEmail": "c_amphi-b@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "Cours magistral",
+    "userVisibleDescription": "Amphithéâtre B",
+    "generatedResourceName": "BAT-B-RDC-AMPHI-B (200)",
+    "buildingId": "BAT-B",
+    "floorName": "RDC",
+    "capacity": 200
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000006",
+    "resourceName": "SALLE-B101",
+    "resourceEmail": "c_salle-b101@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "Réunion",
+    "userVisibleDescription": "Salle de réunion B101",
+    "generatedResourceName": "BAT-B-1-SALLE-B101 (12)",
+    "buildingId": "BAT-B",
+    "floorName": "1",
+    "capacity": 12
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000007",
+    "resourceName": "SALLE-B102",
+    "resourceEmail": "c_salle-b102@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "TD",
+    "userVisibleDescription": "Salle B102",
+    "generatedResourceName": "BAT-B-1-SALLE-B102 (20)",
+    "buildingId": "BAT-B",
+    "floorName": "1",
+    "capacity": 20
+  },
+  {
+    "kind": "admin#directory#resources#calendars#CalendarResource",
+    "resourceId": "10000000008",
+    "resourceName": "BOX-01",
+    "resourceEmail": "c_box-01@resource.calendar.google.com",
+    "resourceCategory": "CONFERENCE_ROOM",
+    "resourceType": "Box",
+    "generatedResourceName": "BOX-01 (4)",
+    "capacity": 4
+  }
+]

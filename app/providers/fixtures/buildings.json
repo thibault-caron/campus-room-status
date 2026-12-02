@@ -1,0 +1,27 @@
+[
+  {
+    "buildingId": "BAT-A",
+    "buildingName": "Bâtiment A - Informatique",
+    "description": "Salles de cours et laboratoires informatiques",
+    "floorNames": ["RDC", "1", "2"],
+    "address": {
+      "addressLines": ["10 rue de l'Innovation"],
+      "postalCode": "69000",
+      "locality": "Lyon",
+      "regionCode": "FR",
+      "languageCode": "fr"
+    }
+  },
+  {
+    "buildingId": "BAT-B",
+    "buildingName": "Bâtiment B - Général",
+    "floorNames": ["RDC", "1"],
+    "address": {
+      "addressLines": ["12 rue de l'Innovation"],
+      "postalCode": "69000",
+      "locality": "Lyon",
+      "regionCode": "FR",
+      "languageCode": "fr"
+    }
+  }
+]
