@@ -11,12 +11,13 @@ Synthesis of the brief *["Campus Room Status.pdf"](<../Campus Room Status.pdf>)*
 | [05-status-rules.md](<_Docs/Subject synthesis/05-status-rules.md>) | How to compute `available` / `occupied` / `upcoming` / `maintenance` |
 | [06-deliverables.md](<_Docs/Subject synthesis/06-deliverables.md>) | Docs to ship, presentation, repo, targeted skills |
 | [07-bonus-features.md](<_Docs/Subject synthesis/07-bonus-features.md>) | "Pour aller plus loin" optional features |
-| [08-open-questions.md](<_Docs/Subject synthesis/08-open-questions.md>) | Ambiguities in the brief to clarify / decide |
+| [08-open-questions.md](<_Docs/Subject synthesis/08-open-questions.md>) | Ambiguities in the brief and the decisions taken |
 | [09-tech-stack-python.md](<_Docs/Subject synthesis/09-tech-stack-python.md>) | Recommended stack: Python + FastAPI |
 | [10-alt-stack-typescript.md](<_Docs/Subject synthesis/10-alt-stack-typescript.md>) | Alternative stack: TypeScript (NestJS / Fastify) |
 | [11-alt-stack-rust.md](<_Docs/Subject synthesis/11-alt-stack-rust.md>) | Alternative stack: Rust (axum) |
 | [12-stack-comparison.md](<_Docs/Subject synthesis/12-stack-comparison.md>) | Pros / cons and scorecard of the 4 stacks |
 | [13-alt-stack-java.md](<_Docs/Subject synthesis/13-alt-stack-java.md>) | Alternative stack: Java (Spring Boot) |
+| [14-development-plan.md](<_Docs/Subject synthesis/14-development-plan.md>) | Step-by-step development plan (one commit per step) |
 
 ## One-paragraph summary
 

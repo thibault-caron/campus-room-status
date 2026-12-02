@@ -150,7 +150,7 @@ Invalid values (unknown status/sort/order, non-int capacity, min > max…) → *
 | --- | --- | --- |
 | filters | object | Echo of the filters actually applied (only those provided) |
 | count | int | `rooms.length` |
-| rooms[].code | string | Room identifier, used in `/rooms/{code}` |
+| rooms[].code | string | Room identifier = Google `resourceName`, used in `/rooms/{code}` ([08 — Q1](08-open-questions.md#q1--room-code)) |
 | rooms[].name | string | |
 | rooms[].building | BuildingRef | |
 | rooms[].floor | string | |
@@ -194,7 +194,7 @@ Invalid values (unknown status/sort/order, non-int capacity, min > max…) → *
 ```
 
 - `schedule_today`: Event[] of the current day (campus local day), chronological.
-- Note: the example omits `building` and `floor` (present in `/rooms`). See [08](08-open-questions.md).
+- The example omits `building` and `floor`. **We include them**, with the same shape as in `/rooms` ([08 — Q4](08-open-questions.md)).
 - Unknown code → **404** `ROOM_NOT_FOUND`.
 
 ---
@@ -218,7 +218,7 @@ Invalid values (unknown status/sort/order, non-int capacity, min > max…) → *
 
 - No top-level `timestamp` in the example.
 - Bad / missing dates, `end < start` → **400**. Unknown room → **404**.
-- Inclusive/exclusive `end`: not specified (see [08](08-open-questions.md)).
+- `end` is **exclusive** (half-open `[start, end)`); `end <= start` → 400. See [08 — Q5](08-open-questions.md#q5--intervals-are-half-open).
 
 ---
 

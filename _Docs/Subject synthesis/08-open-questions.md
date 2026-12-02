@@ -1,23 +1,115 @@
 # 08 — Open questions / ambiguities in the brief
 
-To clarify with the teacher or align with the class (the contract must be identical across APIs).
+Ambiguities found in the brief, with the **decision taken** for this implementation (Python).
+Items marked *default* adopt the proposed default. Items marked **decided** were settled
+explicitly and are explained below the table.
 
-| # | Question | Proposed default |
+| # | Question | Decision |
 | --- | --- | --- |
-| Q1 | What is the room `code` (`AMPHI-A`, `LAB-INFO-1`)? Not a native Google field. | Derive from a convention: `resourceName` slug, or a code put in the resource's description/`generatedResourceName`, fallback `resourceId`. **Align with the class.** |
-| Q2 | How is `maintenance` determined? | Event titled "Maintenance" in progress, or flag in resource description (see [05](05-status-rules.md)) |
-| Q3 | `type`: `resourceType` or `resourceCategory`? | `resourceType` (free text like "TP", "Cours magistral"); fallback `resourceCategory` |
-| Q4 | `/rooms/{code}` example omits `building` and `floor` — omit or include? | Include them (additive fields rarely break clients) — or follow example strictly; align with class |
-| Q5 | `/schedule?end=` inclusive or exclusive? Example `start=23, end=24`. | `end` inclusive (whole day of `end`) — or exclusive; document it |
-| Q6 | Are `start`/`end` required on `/schedule`? | Default: today → today; 400 if invalid; cap max range (e.g. 31 days) |
-| Q7 | Timezone for "today" (`schedule_today`) | Campus TZ `Europe/Paris` (configurable), output in UTC `Z` |
-| Q8 | `/health.status` values other than `healthy`? | `healthy` / `degraded` (serving stale cache) / `unhealthy` (no data) |
-| Q9 | `/health.response_time_ms` = what? | Latency of the last Google call (or of this request) — document it |
-| Q10 | `filters` echo: include only provided filters? sort/order too? | Only provided filter params (building/type/status/capacity_*), as in example |
-| Q11 | Filters case-sensitive? (`?type=tp`) | Case-insensitive match |
-| Q12 | Rate limit (429) thresholds? | e.g. 100 req/min/IP, configurable |
-| Q13 | Is auth required on our API (API key)? | Not mentioned → public read-only; admin bonus endpoints protected by API key |
-| Q14 | Private events on room calendars (no title visible)? | Use `"Réservé"` / `"Occupé"` as title, organizer `null`/empty |
-| Q15 | All-day events (`start.date`)? | Treat as occupying the whole local day |
-| Q16 | Rooms without `buildingId`? | Return `building: null` or a synthetic "unknown" building |
-| Q17 | Do we get access to a real Google Workspace test domain? | If not: build a **mock Google provider** (fixtures) behind the same interface for dev/tests/demo |
+| Q1 | What is the room `code` (`AMPHI-A`, `LAB-INFO-1`)? Not a native Google field. | **decided** — `code` = `resourceName` (see [Q1](#q1--room-code)) |
+| Q2 | How is `maintenance` determined? | **decided** — an in-progress event titled "Maintenance" on the room calendar (see [Q2](#q2--maintenance)) |
+| Q3 | `type`: `resourceType` or `resourceCategory`? | *default* — `resourceType` (free text like "TP", "Cours magistral"); fallback `resourceCategory` |
+| Q4 | `/rooms/{code}` example omits `building` and `floor` — omit or include? | **decided** — **include** `building` and `floor` (additive fields, same shape as in `/rooms`) |
+| Q5 | `/schedule?end=` inclusive or exclusive? Example `start=23, end=24`. | **decided** — half-open intervals everywhere, `end` **exclusive** (see [Q5](#q5--intervals-are-half-open)) |
+| Q6 | Are `start`/`end` required on `/schedule`? | *default* — optional: `start` defaults to today, `end` to `start + 1 day`; 400 if invalid; max range 31 days |
+| Q7 | Timezone for "today" (`schedule_today`) | *default* — campus TZ `Europe/Paris` (`CAMPUS_TIMEZONE`), output in UTC `Z` |
+| Q8 | `/health.status` values other than `healthy`? | *default* — `healthy` / `degraded` (serving stale cache) / `unhealthy` (no data) |
+| Q9 | `/health.response_time_ms` = what? | *default* — latency of the last Google call (documented) |
+| Q10 | `filters` echo: include only provided filters? sort/order too? | *default* — only provided filter params (building/type/status/capacity_*), not sort/order |
+| Q11 | Filters case-sensitive? (`?type=tp`) | *default* — case-insensitive match |
+| Q12 | Rate limit (429) thresholds? | *default* — 100 req/min/IP, configurable (`RATE_LIMIT`) |
+| Q13 | Is auth required on our API (API key)? | *default* — public read-only; bonus admin endpoints protected by API key |
+| Q14 | Private events on room calendars (no title visible)? | *default* — title `"Réservé"`, organizer `""` |
+| Q15 | All-day events (`start.date`)? | *default* — occupy the whole local day `[00:00, next day 00:00)` |
+| Q16 | Rooms without `buildingId`? | *default* — `building: null` |
+| Q17 | Do we get access to a real Google Workspace test domain? | **decided** — build a **mock Google provider** (see [Q17](#q17--mock-google-provider)) |
+
+---
+
+## Q1 — Room code
+
+Source: [Use Google Calendar structured resources](https://knowledge.workspace.google.com/admin/calendar/use-google-calendar-structured-resources).
+
+- In the Admin console, the **resource ID is generated by Google** and must not be modified
+  ("Don't modify the resource ID. If you do, a brand new resource will be created"). Admins
+  cannot pick a readable id like `AMPHI-A` → `resourceId` is unusable as a public code.
+- `generatedResourceName` is read-only and rebuilt whenever building/floor/capacity/features
+  change (e.g. `BAT-A-1-AMPHI-A (150)`) → unstable, unusable as a code.
+- **Decision: `code` = `resourceName`** (trimmed). Admins name each room with its code
+  (`AMPHI-A`, `LAB-INFO-1`).
+
+Consequences:
+
+| Contract field | Google source |
+| --- | --- |
+| `code` | `resourceName` |
+| `name` | `userVisibleDescription` (first line), fallback `resourceName` |
+| `building.id` | `buildingId` (chosen by the admin when creating the building) |
+| `floor` | `floorName` |
+| `capacity` | `capacity` (missing → `0`) |
+| `type` | `resourceType`, fallback `resourceCategory` |
+
+Rules:
+
+- Naming convention for admins (documented in "Configuration des APIs Google"):
+  `^[A-Z0-9][A-Z0-9_-]*$`, max 45 chars (Google's suggested limit) — URL-safe, no encoding needed.
+- `/rooms/{code}` lookup is **case-insensitive**; the response returns the canonical `resourceName`.
+- Google does not enforce unique `resourceName`. Duplicate codes are detected when rooms are
+  loaded: a warning is logged and the resource with the smallest `resourceId` wins
+  (deterministic).
+- `resourceEmail` stays internal (used as the Calendar `calendarId`).
+
+## Q2 — Maintenance
+
+Google Calendar `eventType` has no maintenance value (`default`, `outOfOffice`, `focusTime`,
+`workingLocation`, `fromGmail`, `birthday`), and `outOfOffice` events cannot be created on
+resource calendars. So the event **title** is the marker.
+
+- **Room:** status is `maintenance` when an event **in progress** on the room calendar has a
+  summary matching a keyword (case- and accent-insensitive, whole word). Default keyword:
+  `maintenance`, configurable via `MAINTENANCE_KEYWORDS=maintenance,travaux`.
+- **Building:** buildings have no calendar. To put a building (or a floor) in maintenance, the
+  admin creates **one** "Maintenance" event and adds **all the rooms of the building** as
+  resources. No extra storage or endpoint needed.
+- Priority stays `maintenance` > `occupied` > `upcoming` > `available`.
+- `current_event` = the maintenance event (screens can show its end time).
+- A future maintenance event shows as `next_event`, and the room is `upcoming` within the
+  threshold, like any booking.
+- Optional extension, kept for the "Gestion des fermetures" bonus: an admin closure endpoint
+  stored in DB.
+
+## Q5 — Intervals are half-open
+
+Back-to-back events must be trivial: event 1 `[10:00, 11:00)`, event 2 `[11:00, 12:00)`. The
+only consistent model is **half-open intervals `[start, end)`**, applied to **both** events and
+periods:
+
+- **Events:** at 11:00 exactly, event 1 is over and event 2 is current. No overlap, no gap.
+  `occupied ⇔ start <= now < end`.
+- **`/schedule` period:** `end` is **exclusive**. `start=2025-01-23&end=2025-01-24` returns
+  the events of the 23rd only. Consecutive periods tile with no overlap:
+  `23→24`, `24→25`, … (each day's `end` is the next day's `start`).
+- An event is part of the period iff `event.start < period_end AND event.end > period_start`
+  (local midnight in `CAMPUS_TIMEZONE`). An event ending exactly at midnight is not returned
+  for the next day.
+- `end <= start` → **400 `INVALID_DATE_RANGE`** ("La date de fin doit être postérieure à la
+  date de début" — "postérieure" = strictly after, which matches exclusive `end`).
+- The `period` echo in the response returns the params as received.
+
+Inclusive `end` was rejected: it would need `end=23` for a single day, and every query would
+have to convert `end` to `end + 1 day` before being compared with event times.
+
+## Q17 — Mock Google provider
+
+No guaranteed access to a Workspace test domain → the Google layer is an interface
+(`list_buildings`, `list_rooms`, `list_events`) with two implementations:
+
+- `GoogleProvider`: Admin SDK Directory + Calendar API (service account + domain-wide delegation).
+- `MockProvider`: buildings and rooms loaded from JSON fixtures. Events are generated
+  **relative to the current day**, so the demo always shows a mix of `occupied`, `upcoming`,
+  `available` and `maintenance` rooms, including back-to-back events. A failure switch
+  (`MOCK_FAIL_ADMIN`, `MOCK_FAIL_CALENDAR`, or a toggle at runtime) simulates Google being
+  down, to demo the degraded mode and `/health`.
+
+Selected with `GOOGLE_PROVIDER=mock|google`. The mock is used by default in tests, in the
+Postman demo, and in development.
