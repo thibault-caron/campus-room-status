@@ -1,21 +1,45 @@
-"""`GET /rooms`: every room with its live status, filtered and sorted.
+"""Room routes.
 
-Filters are case- and accent-insensitive (Q11); so are `status`, `sort` and `order` values.
-Only the filters given are echoed back in `filters` (Q10).
+- `GET /rooms`: every room with its live status, filtered and sorted. Filters are case- and
+  accent-insensitive (Q11); so are `status`, `sort` and `order` values. Only the filters given
+  are echoed back in `filters` (Q10).
+- `GET /rooms/{code}`: one room (code is case-insensitive, Q1) with its schedule of the current
+  campus day (Q7).
+- `GET /rooms/{code}/schedule`: events of a period `[start, end)`, `end` exclusive (Q5).
+  Both dates are optional (Q6) and the period is capped at `SCHEDULE_MAX_DAYS`.
 """
 
 from collections.abc import Sequence
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BeforeValidator
 
-from app.api.deps import Data, Rules
-from app.api.views import room_view
+from app.api.deps import Config, Data, Rules
+from app.api.views import events_view, room_view
+from app.cache import Directory
 from app.clock import now_utc
+from app.domain.calendar import events_between, local_day_bounds, period_bounds, today
+from app.domain.models import Room as DomainRoom
 from app.domain.text import fold
-from app.errors import GoogleUnavailable, InvalidParameter, error_responses
-from app.schemas import Room, RoomFilters, RoomsResponse, RoomStatus
+from app.errors import (
+    GoogleUnavailable,
+    InvalidDateRange,
+    InvalidParameter,
+    RoomNotFound,
+    error_responses,
+)
+from app.schemas import (
+    Period,
+    Room,
+    RoomDetail,
+    RoomDetailResponse,
+    RoomFilters,
+    RoomsResponse,
+    RoomStatus,
+    ScheduleResponse,
+)
 
 router = APIRouter(tags=["Salles"])
 
@@ -116,3 +140,75 @@ async def list_rooms(
     ]
     rooms = sort_rooms(filter_rooms(rooms, filters), sort, order)
     return RoomsResponse(timestamp=now, filters=filters, count=len(rooms), rooms=rooms)
+
+
+def find_room(directory: Directory, code: str) -> DomainRoom:
+    room = directory.room(code)
+    if room is None:
+        raise RoomNotFound(code)
+    return room
+
+
+@router.get(
+    "/rooms/{code}",
+    summary="Détail d'une salle et son planning du jour",
+    response_model=RoomDetailResponse,
+    responses=error_responses(RoomNotFound, GoogleUnavailable),
+)
+async def get_room(data: Data, rules: Rules, settings: Config, code: str) -> RoomDetailResponse:
+    directory = await data.directory()
+    room = find_room(directory, code)
+    window = await data.events_window()
+    now = now_utc()
+    state = rules.evaluate(window.for_calendar(room.calendar_id), now)
+
+    day_start, day_end = local_day_bounds(today(now, settings.tz), settings.tz)
+    events = await data.room_events(room, day_start, day_end)
+    detail = RoomDetail(
+        **room_view(room, directory, state).model_dump(),
+        schedule_today=events_view(events_between(events, day_start, day_end)),
+    )
+    return RoomDetailResponse(timestamp=now, room=detail)
+
+
+@router.get(
+    "/rooms/{code}/schedule",
+    summary="Planning d'une salle sur une période",
+    response_model=ScheduleResponse,
+    responses=error_responses(InvalidParameter, RoomNotFound, GoogleUnavailable),
+)
+async def get_room_schedule(
+    data: Data,
+    settings: Config,
+    code: str,
+    start: Annotated[
+        date | None,
+        Query(description="Premier jour (AAAA-MM-JJ, heure du campus). Défaut : aujourd'hui."),
+    ] = None,
+    end: Annotated[
+        date | None,
+        Query(
+            description="Jour de fin **exclu** (AAAA-MM-JJ). Défaut : `start` + 1 jour. "
+            "`start=2025-01-23&end=2025-01-24` renvoie la journée du 23."
+        ),
+    ] = None,
+) -> ScheduleResponse:
+    tz = settings.tz
+    start = start or today(now_utc(), tz)
+    end = end or start + timedelta(days=1)
+    if end <= start:
+        raise InvalidDateRange()
+    if (end - start).days > settings.schedule_max_days:
+        raise InvalidDateRange(
+            f"La période demandée ne doit pas dépasser {settings.schedule_max_days} jours"
+        )
+
+    directory = await data.directory()
+    room = find_room(directory, code)
+    period_start, period_end = period_bounds(start, end, tz)
+    events = await data.room_events(room, period_start, period_end)
+    return ScheduleResponse(
+        room_code=room.code,
+        period=Period(start=start, end=end),
+        events=events_view(events_between(events, period_start, period_end)),
+    )

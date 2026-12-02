@@ -108,6 +108,33 @@ Choices for you to check
 
 Swagger still lists FastAPI's default 422 response, which we never send because it's remapped to 400. I've left that for the OpenAPI clean-up in step 11.
 
+## Step 07
+
+Step 07: room detail and schedule
+
+GET /api/v1/rooms/{code}
+- The room code ignores case (amphi-a works) and the response always gives the official code back.
+- The response has the same fields as /rooms, including building and floor, plus schedule_today.
+- schedule_today lists the active events that overlap the current day in campus time, in order. It comes from the cache that /rooms already uses, so it costs no extra call to Google.
+- An unknown code returns 404 ROOM_NOT_FOUND.
+
+GET /api/v1/rooms/{code}/schedule
+- start and end are optional. start defaults to today and end to start + 1 day. end is not included, so 23→24 covers only the 23rd.
+- end <= start returns 400 INVALID_DATE_RANGE. A period longer than SCHEDULE_MAX_DAYS (31 by default) also returns 400. A badly formatted date returns 400 INVALID_PARAMETER.
+
+Changed files
+- app/api/rooms.py: the two new routes.
+- app/api/views.py: event_view now always returns an event. I added optional_event_view and events_view next to it.
+- app/api/deps.py: new Config dependency, so routes can read the settings.
+- tests/api/test_room_detail.py: 23 tests. They cover the 404, case handling, the today window, cancelled and declined events being hidden, 23→24 + 24→25 == 23→25 with no event twice, a daylight-saving week, every 400 case, the configurable cap, and Google being down.
+
+Decisions made:
+1. A period over the cap returns INVALID_DATE_RANGE with the message "La période demandée ne doit pas dépasser N jours", rather than INVALID_PARAMETER.
+2. If only end is given, start is today.
+3. The period field in the response shows the dates actually used, including the defaults, not only the parameters sent.
+4. The dates are checked before the room lookup, so an unknown room with a bad date range gets a 400, not a 404.
+5. When Google is down, today's schedule is still served from the cache. A period that was never fetched returns 503.
+
 ## other
 
 sdk google workspace python

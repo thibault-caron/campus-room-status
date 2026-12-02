@@ -1,5 +1,7 @@
 """Domain objects -> contract schemas. Shared by the routes so every response looks the same."""
 
+from collections.abc import Iterable
+
 from app import schemas
 from app.cache import Directory
 from app.domain.calendar import CalendarEvent
@@ -7,12 +9,18 @@ from app.domain.models import Building, Room
 from app.domain.status import RoomState
 
 
-def event_view(event: CalendarEvent | None) -> schemas.Event | None:
-    if event is None:
-        return None
+def event_view(event: CalendarEvent) -> schemas.Event:
     return schemas.Event(
         title=event.title, start=event.start, end=event.end, organizer=event.organizer
     )
+
+
+def optional_event_view(event: CalendarEvent | None) -> schemas.Event | None:
+    return None if event is None else event_view(event)
+
+
+def events_view(events: Iterable[CalendarEvent]) -> list[schemas.Event]:
+    return [event_view(e) for e in events]
 
 
 def building_view(building: Building) -> schemas.Building:
@@ -38,6 +46,6 @@ def room_view(room: Room, directory: Directory, state: RoomState) -> schemas.Roo
         capacity=room.capacity,
         type=room.type,
         status=state.status,
-        current_event=event_view(state.current_event),
-        next_event=event_view(state.next_event),
+        current_event=optional_event_view(state.current_event),
+        next_event=optional_event_view(state.next_event),
     )
