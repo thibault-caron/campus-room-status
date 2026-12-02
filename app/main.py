@@ -7,8 +7,10 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app import __version__
+from app.cache import CampusData
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
+from app.providers import create_provider
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +24,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info(
             "Starting campus-room-status %s (provider=%s)", __version__, settings.google_provider
         )
-        yield
+        data = CampusData(create_provider(settings), settings)
+        app.state.data = data
+        await data.start()  # cache warm-up: failures are logged, the API still starts
+        try:
+            yield
+        finally:
+            await data.stop()
 
     app = FastAPI(
         title="Campus Room Status",

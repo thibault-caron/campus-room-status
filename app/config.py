@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     # --- Cache --------------------------------------------------------------
     cache_rooms_ttl: int = Field(default=3600, ge=60, description="seconds")
     cache_events_ttl: int = Field(default=120, ge=10, description="seconds")
+    cache_retry_delay: int = Field(default=30, ge=1, description="seconds")
 
     # --- Rate limiting ------------------------------------------------------
     rate_limit: str = "100/minute"

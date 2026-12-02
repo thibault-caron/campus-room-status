@@ -23,3 +23,12 @@ def test_swagger_ui_is_served() -> None:
         response = client.get("/docs")
     assert response.status_code == 200
     assert "swagger-ui" in response.text
+
+
+def test_cache_is_warmed_up_at_startup() -> None:
+    app = create_app(Settings(_env_file=None))
+    with TestClient(app):
+        data = app.state.data
+        assert data.health["admin"].connected is True
+        assert data.health["calendar"].connected is True
+        assert data.last_sync is not None
