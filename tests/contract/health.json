@@ -1,0 +1,8 @@
+{
+  "status": "healthy",
+  "version": "1.0.0",
+  "google_admin_api_connected": true,
+  "google_calendar_api_connected": true,
+  "last_sync": "2025-01-23T14:29:00Z",
+  "response_time_ms": 45
+}

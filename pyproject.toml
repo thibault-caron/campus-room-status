@@ -46,6 +46,10 @@ select = [
     "DTZ",      # naive datetimes (all our times must be tz-aware)
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# Exception classes are named after their catalogue code (RoomNotFound <-> ROOM_NOT_FOUND).
+"app/errors.py" = ["N818"]
+
 # --- Mypy -------------------------------------------------------------------
 [tool.mypy]
 python_version = "3.12"

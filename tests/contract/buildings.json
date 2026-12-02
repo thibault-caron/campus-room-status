@@ -1,0 +1,7 @@
+{
+  "timestamp": "2025-01-23T14:30:00Z",
+  "buildings": [
+    {"id": "BAT-A", "name": "Bâtiment A - Informatique", "address": "10 rue de l'Innovation", "floors": ["RDC", "1", "2"]},
+    {"id": "BAT-B", "name": "Bâtiment B - Général", "address": "12 rue de l'Innovation", "floors": ["RDC", "1"]}
+  ]
+}

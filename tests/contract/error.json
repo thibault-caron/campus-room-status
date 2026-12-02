@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "ROOM_NOT_FOUND",
+    "message": "La salle avec le code 'XXX' n'existe pas",
+    "timestamp": "2025-01-23T14:30:00Z"
+  }
+}

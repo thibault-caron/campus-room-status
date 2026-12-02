@@ -1,0 +1,18 @@
+{
+  "timestamp": "2025-01-23T14:30:00Z",
+  "room": {
+    "code": "AMPHI-A",
+    "name": "Amphithéâtre A",
+    "building": {"id": "BAT-A", "name": "Bâtiment A - Informatique"},
+    "floor": "1",
+    "capacity": 150,
+    "type": "Cours magistral",
+    "status": "occupied",
+    "current_event": {"title": "Cours Architecture Logicielle", "start": "2025-01-23T14:00:00Z", "end": "2025-01-23T16:00:00Z", "organizer": "M. Dupont"},
+    "next_event": {"title": "Cours Base de données", "start": "2025-01-23T16:30:00Z", "end": "2025-01-23T18:30:00Z", "organizer": "Mme Martin"},
+    "schedule_today": [
+      {"title": "Cours Architecture Logicielle", "start": "2025-01-23T14:00:00Z", "end": "2025-01-23T16:00:00Z", "organizer": "M. Dupont"},
+      {"title": "Cours Base de données", "start": "2025-01-23T16:30:00Z", "end": "2025-01-23T18:30:00Z", "organizer": "Mme Martin"}
+    ]
+  }
+}

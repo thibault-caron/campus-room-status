@@ -1,0 +1,7 @@
+{
+  "room_code": "AMPHI-A",
+  "period": {"start": "2025-01-23", "end": "2025-01-24"},
+  "events": [
+    {"title": "Cours Architecture Logicielle", "start": "2025-01-23T14:00:00Z", "end": "2025-01-23T16:00:00Z", "organizer": "M. Dupont"}
+  ]
+}

@@ -8,6 +8,7 @@ from fastapi import APIRouter, FastAPI
 
 from app import __version__
 from app.config import Settings, get_settings
+from app.errors import register_error_handlers
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    register_error_handlers(app)
 
     api = APIRouter(prefix=settings.api_prefix)
     # Routers (buildings, rooms, health) are included here in later steps.
