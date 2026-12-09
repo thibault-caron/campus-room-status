@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Google service account keys (GOOGLE_SERVICE_ACCOUNT_FILE)
+secrets/
+service-account*.json

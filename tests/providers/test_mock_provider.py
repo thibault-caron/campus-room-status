@@ -114,12 +114,5 @@ def test_outage_switches_from_settings() -> None:
 
 
 def test_create_provider() -> None:
+    # GOOGLE_PROVIDER=google is covered in test_google_provider.py.
     assert isinstance(create_provider(SETTINGS), MockProvider)
-    google = Settings(
-        _env_file=None,
-        google_provider="google",
-        google_service_account_file="/sa.json",
-        google_admin_email="admin@campus.example",
-    )
-    with pytest.raises(NotImplementedError):
-        create_provider(google)

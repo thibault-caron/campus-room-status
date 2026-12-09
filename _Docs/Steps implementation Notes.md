@@ -191,6 +191,51 @@ Decisions to confirm
 3. Reverse proxies: behind a proxy, every client would share the proxy's IP, and therefore one budget. uvicorn has to run with --proxy-headers --forwarded-allow-ips=…. I noted this in the module; it belongs in the step 11 install docs and the step 12 Docker setup.
 4. Counts are per process. With several uvicorn workers, each one counts separately. That matches the in-memory cache.
 
+## Step 10
+
+setting GOOGLE_PROVIDER=google now reads rooms, buildings and events from Google Workspace. Ruff, ruff format and mypy (strict) are clean, and pytest passes 216 tests (three runs, no flakes). Nothing is committed.
+
+It has not been tried against a real Workspace domain. The tests use a fake Google server, and one live run (below) only got as far as Google refusing a fake key.
+
+### What changed
+
+- app/providers/google_provider.py (new), using the official Python client
+  (google-api-python-client), as in 09 and your notes:  
+  - Login: a service-account key that acts on behalf of GOOGLE_ADMIN_EMAIL, with the
+      two read-only scopes only.  
+  - Rooms and buildings: Admin SDK calendars.list and buildings.list, 500 per page,
+      all pages read.  
+  - Events: events.list on each room's calendar, with recurring events expanded,
+      only the fields we use requested, and all pages read. The JSON goes through the    same conversion code as the mock.
+  - Concurrency: the client is not async, so each call runs in a background thread,with at most 8 calls to Google at once.
+  - Retries: the client retries 5xx, 429 and 403 rate-limit errors 3 times, waiting longer each time.
+  - Errors: remaining HTTP, login and network errors become a ProviderError tagged  admin or calendar. The cache and /health already handle that.
+- app/providers/__init__.py: create_provider returns the Google provider. The Googleient is only loaded in that mode.
+- Dependencies: google-api-python-client, google-auth, google-auth-httplib2.        project.toml tells mypy to skip type checks for the client libraries, which ship no type information.                                                        
+- gitignore / .env.example: secrets/ and service-account*.json are now ignored, so a key file can't be committed by accident.                                       
+- Tests: tests/providers/test_google_provider.py has 17 tests. The real client builds the real URLs and a fake HTTP layer answers them, reusing the mock's room and building files, which are already in Google's format. They cover:
+  - paging for buildings, rooms and events;
+  - the query parameters sent;
+  - the conversion matching the mock's;
+  - errors (403, 401, 500, network);
+  - retries;
+  - the concurrency limit;
+  - login acting as the admin with read-only scopes;
+  - an unreadable key file.
+
+  I also cut back the step 4 test that expected Google mode to say "not implemented".
+
+Live check: I started the app in Google mode with a key generated just for the test. That sent a token request to Google's real login endpoint (oauth2.googleapis.com), with fake identities only. Google answered invalid_grant, which came back as admin: authentication failed. /health gave unhealthy/503 and /rooms gave 503, as intended.
+
+### Decisions to confirm
+
+1. Calendar not found (404/410): that one room gets no events and a warning is logged. The rest of the campus stays healthy rather than dropping to degraded. This covers a room deleted since the last room-list refresh. Any other Calendar error fails the whole refresh, and the old data is served.
+2. events.list rather than FreeBusy: the screens need event titles and organizers, which FreeBusy doesn't give. The cost is one call per room on each refresh (every 2 minutes by default). For about 100 rooms that's well within Google's quotas, but worth knowing.
+3. Fixed values, not settings: 8 concurrent calls, 3 retries, 15 s timeout. They're easy to turn into env variables if you want.
+4. The admin account must be able to read the room calendars. Admins normally can. This goes in docs/google-setup.md in step 11.
+
+Already in the code before this step, not fixed: when Admin is down at startup, the events refresh logs a full stack trace as an "unexpected" failure. It also happens on the mock with MOCK_FAIL_ADMIN. It's only noisy logging, and it's a one-line fix in campus_data.py if you want it.
+
 ## other
 
 sdk google workspace python
