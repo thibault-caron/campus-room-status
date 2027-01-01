@@ -123,6 +123,9 @@ GOOGLE_ADMIN_EMAIL=rooms-admin@your-domain.example
 GOOGLE_CUSTOMER_ID=my_customer
 ```
 
+With Docker, use the command in [installation.md](installation.md#run-with-docker) instead: it sets
+the provider and the key path itself.
+
 Restart the API, then:
 
 1. The log shows `Directory loaded: <n> buildings, <n> rooms`.

@@ -29,6 +29,12 @@ uv run uvicorn app.main:app --reload
 - Swagger UI: <http://localhost:8000/docs>
 - OpenAPI spec: <http://localhost:8000/openapi.json>
 
+Or with Docker, without installing anything else:
+
+```bash
+docker compose up --build
+```
+
 ## Development
 
 ```bash

@@ -94,6 +94,38 @@ uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000
   default. To allow only known pages, list their origins in `CORS_ORIGINS`, with the scheme and
   port: `https://screens.campus.example`. CORS only restricts browsers; it is not access control.
 
+## Run with Docker
+
+Requires Docker with Compose 2.24 or later. From a fresh clone, this serves the mock data on
+<http://localhost:8000>:
+
+```bash
+docker compose up --build
+```
+
+Add `-d` to run in the background, then `docker compose logs -f` to read the logs and
+`docker compose down` to stop.
+
+- **Settings** come from `.env` if the file exists. Run `docker compose up -d` again after a change.
+- **Another port:** `PORT=8080 docker compose up`.
+- **Health:** `docker compose ps` shows `healthy` or `unhealthy`, from `/api/v1/health`. The
+  degraded mode counts as healthy, because data is still served. Docker does not restart an
+  unhealthy container: the API recovers by itself when Google is back.
+- **Rate limit:** depending on the Docker setup, the API may see Docker's gateway address instead of
+  the real client address. All clients then share one budget: raise `RATE_LIMIT`, or use a reverse
+  proxy and set `FORWARDED_ALLOW_IPS=<proxy ip>` in `.env`.
+
+For real Google data, follow [google-setup.md](google-setup.md) to create
+`secrets/service-account.json`, set `GOOGLE_ADMIN_EMAIL` in `.env`, then run:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.google.yml up --build
+```
+
+The key is mounted when the container starts and is never copied into the image. The container runs
+as user 1000, which must be able to read the file. If the log shows `Permission denied`, run
+`sudo chown 1000 secrets/service-account.json`.
+
 ## Postman
 
 1. In Postman, import the files of [`postman/`](../postman/).
@@ -128,7 +160,7 @@ CI runs the same four commands on each push to `main` or `preprod`, and on pull 
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `address already in use` | Another program uses port 8000. Add `--port 8001` |
+| `address already in use` | Another program uses port 8000. Add `--port 8001`, or `PORT=8001` with Docker |
 | Startup stops on a validation error | The message names the invalid variable. Compare it with `.env.example` |
 | `GOOGLE_PROVIDER=google requires …` | Fill in the listed variables, or go back to `mock` |
 | `/health` is `unhealthy` | Nothing could be loaded. With the mock, check that `MOCK_FAIL_*` are `false`. With Google, see [google-setup.md](google-setup.md#troubleshooting) |

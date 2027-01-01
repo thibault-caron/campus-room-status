@@ -1,0 +1,13 @@
+# Real Google data: makes secrets/service-account.json readable by the container.
+#   docker compose -f docker-compose.yml -f docker-compose.google.yml up --build
+services:
+  api:
+    environment:
+      GOOGLE_PROVIDER: google
+      GOOGLE_SERVICE_ACCOUNT_FILE: /run/secrets/service-account.json
+    secrets:
+      - service-account.json
+
+secrets:
+  service-account.json:
+    file: ./secrets/service-account.json
