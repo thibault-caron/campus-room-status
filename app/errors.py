@@ -92,11 +92,44 @@ class GoogleUnavailable(ApiError):
     message = "Le service Google est indisponible et aucune donnée en cache n'est disponible"
 
 
+# Errors a route can document, as shown in Swagger UI.
+_SAMPLES: dict[type[ApiError], ApiError] = {
+    InvalidParameter: InvalidParameter("capacity_min", "un nombre entier est attendu"),
+    InvalidDateRange: InvalidDateRange(),
+    RoomNotFound: RoomNotFound("XXX"),
+    RateLimitExceeded: RateLimitExceeded(42),
+    GoogleUnavailable: GoogleUnavailable(),
+}
+
+
 def error_responses(*errors: type[ApiError]) -> dict[int | str, dict[str, Any]]:
-    """OpenAPI `responses=` entries for a route, e.g. `error_responses(InvalidParameter)`."""
-    return {
-        error.status_code: {"model": ErrorResponse, "description": error.code} for error in errors
-    }
+    """OpenAPI `responses=` entries for a route, with one named example per error.
+
+    Several errors may share a status: `error_responses(InvalidParameter, InvalidDateRange)`
+    documents both under 400.
+    """
+    responses: dict[int | str, dict[str, Any]] = {}
+    for error in errors:
+        sample = _SAMPLES[error]
+        entry = responses.setdefault(
+            error.status_code,
+            {
+                "model": ErrorResponse,
+                "description": "",
+                "content": {"application/json": {"examples": {}}},
+            },
+        )
+        entry["description"] = " ou ".join(filter(None, [entry["description"], f"`{error.code}`"]))
+        entry["content"]["application/json"]["examples"][error.code] = {
+            "value": {
+                "error": {
+                    "code": sample.code,
+                    "message": sample.message,
+                    "timestamp": "2025-01-23T14:30:00Z",
+                }
+            }
+        }
+    return responses
 
 
 # --- Handlers -----------------------------------------------------------------

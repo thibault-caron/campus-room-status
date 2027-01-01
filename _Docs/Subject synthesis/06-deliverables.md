@@ -2,14 +2,14 @@
 
 ## Documentation to provide (kept up to date in the repo)
 
-- [ ] **Swagger** (OpenAPI spec)
-- [ ] **Installation documentation** (project / environment)
-- [ ] **Postman collection**
-- [ ] **How it works** documentation:
-  - [ ] Caching (Mise en cache)
-  - [ ] List of errors and associated messages
-  - [ ] Google APIs configuration
-- [ ] **`.env.example`** file
+- [x] **Swagger** (OpenAPI spec)
+- [x] **Installation documentation** (project / environment)
+- [x] **Postman collection**
+- [x] **How it works** documentation:
+  - [x] Caching (Mise en cache)
+  - [x] List of errors and associated messages
+  - [x] Google APIs configuration
+- [x] **`.env.example`** file
 
 ## Code deliverable
 

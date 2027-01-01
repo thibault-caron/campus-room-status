@@ -6,7 +6,15 @@ Read-only REST API (`/api/v1`) exposing the real-time availability of campus roo
 Google Workspace Calendar resources (Admin SDK Directory API + Google Calendar API) with a
 two-level in-memory cache. It feeds the "airport-style" corridor screens.
 
-Status: **work in progress** — see the [development plan](<_Docs/Subject synthesis/14-development-plan.md>).
+## Endpoints
+
+| Route | Content |
+| --- | --- |
+| `GET /api/v1/buildings` | Buildings and their floors |
+| `GET /api/v1/rooms` | Rooms with live status, filters and sorting |
+| `GET /api/v1/rooms/{code}` | One room with today's schedule |
+| `GET /api/v1/rooms/{code}/schedule` | Events of a room over a period |
+| `GET /api/v1/health` | State of the API and of its connection to Google |
 
 ## Quick start
 
@@ -32,6 +40,11 @@ uv run mypy                   # type check
 
 ## Documentation
 
+- [Installation and operation](docs/installation.md): setup, configuration, mock data, Postman
+- [Caching](docs/cache.md): levels, refresh, behaviour when Google is down
+- [Error catalogue](docs/errors.md): codes, messages, what clients should do
+- [Google APIs configuration](docs/google-setup.md): service account, delegation, room naming
+- [Postman collection](postman/)
 - Subject synthesis and design decisions: [`_Docs/Subject synthesis/`](<_Docs/Subject synthesis/>)
 
 ## License

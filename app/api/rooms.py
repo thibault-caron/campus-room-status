@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 from pydantic import BeforeValidator
 
 from app.api.deps import Config, Data, Rules
@@ -31,6 +31,7 @@ from app.errors import (
     RoomNotFound,
     error_responses,
 )
+from app.openapi import ROOM_EXAMPLE, ROOMS_EXAMPLE, SCHEDULE_EXAMPLE, json_example
 from app.schemas import (
     Period,
     Room,
@@ -61,6 +62,9 @@ def _lower(value: object) -> object:
 
 
 Lowercased = BeforeValidator(_lower)
+RoomCode = Annotated[
+    str, Path(description="Code de la salle, insensible à la casse.", examples=["AMPHI-A"])
+]
 
 
 def filter_rooms(rooms: Sequence[Room], filters: RoomFilters) -> list[Room]:
@@ -101,7 +105,12 @@ def sort_rooms(rooms: Sequence[Room], sort: SortField | None, order: Order) -> l
     "/rooms",
     summary="Liste des salles avec leur statut en temps réel",
     response_model=RoomsResponse,
-    responses=error_responses(InvalidParameter, GoogleUnavailable, RateLimitExceeded),
+    description="Les filtres se combinent (ET) et ignorent la casse et les accents. "
+    "Sans `sort`, les salles sont triées par code.",
+    responses={
+        200: json_example(ROOMS_EXAMPLE, "Salles correspondant aux filtres"),
+        **error_responses(InvalidParameter, RateLimitExceeded, GoogleUnavailable),
+    },
 )
 async def list_rooms(
     data: Data,
@@ -112,7 +121,9 @@ async def list_rooms(
     room_type: Annotated[
         str | None, Query(alias="type", min_length=1, description="Type de salle, ex. `TP`.")
     ] = None,
-    status: Annotated[RoomStatus | None, Lowercased, Query()] = None,
+    status: Annotated[
+        RoomStatus | None, Lowercased, Query(description="Statut en temps réel.")
+    ] = None,
     capacity_min: Annotated[int | None, Query(ge=0, description="Capacité minimale.")] = None,
     capacity_max: Annotated[int | None, Query(ge=0, description="Capacité maximale.")] = None,
     sort: Annotated[
@@ -120,7 +131,7 @@ async def list_rooms(
         Lowercased,
         Query(description="Tri. `status` : de la plus disponible à la moins disponible."),
     ] = None,
-    order: Annotated[Order, Lowercased, Query()] = "asc",
+    order: Annotated[Order, Lowercased, Query(description="Sens du tri.")] = "asc",
 ) -> RoomsResponse:
     if capacity_min is not None and capacity_max is not None and capacity_min > capacity_max:
         raise InvalidParameter("capacity_min", "doit être inférieur ou égal à capacity_max")
@@ -154,9 +165,15 @@ def find_room(directory: Directory, code: str) -> DomainRoom:
     "/rooms/{code}",
     summary="Détail d'une salle et son planning du jour",
     response_model=RoomDetailResponse,
-    responses=error_responses(RoomNotFound, GoogleUnavailable, RateLimitExceeded),
+    description="`schedule_today` couvre la journée en cours, à l'heure du campus.",
+    responses={
+        200: json_example(ROOM_EXAMPLE, "Détail de la salle"),
+        **error_responses(RoomNotFound, RateLimitExceeded, GoogleUnavailable),
+    },
 )
-async def get_room(data: Data, rules: Rules, settings: Config, code: str) -> RoomDetailResponse:
+async def get_room(
+    data: Data, rules: Rules, settings: Config, code: RoomCode
+) -> RoomDetailResponse:
     directory = await data.directory()
     room = find_room(directory, code)
     window = await data.events_window()
@@ -176,12 +193,19 @@ async def get_room(data: Data, rules: Rules, settings: Config, code: str) -> Roo
     "/rooms/{code}/schedule",
     summary="Planning d'une salle sur une période",
     response_model=ScheduleResponse,
-    responses=error_responses(InvalidParameter, RoomNotFound, GoogleUnavailable, RateLimitExceeded),
+    description="Événements de la période `[start, end)`. Durée maximale : `SCHEDULE_MAX_DAYS` "
+    "(31 jours par défaut).",
+    responses={
+        200: json_example(SCHEDULE_EXAMPLE, "Événements de la période"),
+        **error_responses(
+            InvalidParameter, InvalidDateRange, RoomNotFound, RateLimitExceeded, GoogleUnavailable
+        ),
+    },
 )
 async def get_room_schedule(
     data: Data,
     settings: Config,
-    code: str,
+    code: RoomCode,
     start: Annotated[
         date | None,
         Query(description="Premier jour (AAAA-MM-JJ, heure du campus). Défaut : aujourd'hui."),

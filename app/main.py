@@ -12,6 +12,7 @@ from app.cache import CampusData
 from app.config import Settings, get_settings
 from app.domain.status import StatusRules
 from app.errors import register_error_handlers
+from app.openapi import DESCRIPTION, TAGS, install_openapi
 from app.providers import create_provider
 from app.rate_limit import RateLimitMiddleware
 
@@ -38,7 +39,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Campus Room Status",
         version=__version__,
-        description="La dispo, en direct. Real-time availability of campus rooms.",
+        description=DESCRIPTION,
+        openapi_tags=TAGS,
+        license_info={"name": "GPL-3.0", "identifier": "GPL-3.0-only"},
         lifespan=lifespan,
     )
     app.state.settings = settings
@@ -57,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         exempt_paths=[f"{settings.api_prefix}/health"],
     )
 
+    install_openapi(app)
     return app
 
 

@@ -9,11 +9,13 @@ HealthStatus = Literal["healthy", "degraded", "unhealthy"]
 
 class HealthResponse(BaseModel):
     status: HealthStatus = Field(
-        description="`degraded`: serving cached data while Google is unreachable. "
-        "`unhealthy`: no data available."
+        description="`degraded` : données en cache servies, dernier appel à Google en échec. "
+        "`unhealthy` : aucune donnée disponible."
     )
     version: str
     google_admin_api_connected: bool
     google_calendar_api_connected: bool
-    last_sync: UtcDatetime | None = Field(description="Last successful refresh from Google.")
-    response_time_ms: int = Field(ge=0, description="Latency of the last Google call.")
+    last_sync: UtcDatetime | None = Field(
+        description="Dernier rafraîchissement réussi des événements."
+    )
+    response_time_ms: int = Field(ge=0, description="Durée du dernier appel réussi à Google.")

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Response, status
 from app import __version__
 from app.api.deps import Data
 from app.cache import CampusData
+from app.openapi import HEALTH_EXAMPLE, UNHEALTHY_EXAMPLE, json_example
 from app.schemas import HealthResponse, HealthStatus
 
 router = APIRouter(tags=["Supervision"])
@@ -48,11 +49,14 @@ def health_report(data: CampusData) -> HealthResponse:
     "/health",
     summary="État de l'API et de la connexion à Google",
     response_model=HealthResponse,
+    description="Calculé à partir du cache, sans appeler Google. "
+    "Non soumis à la limite de requêtes.",
     responses={
+        200: json_example(HEALTH_EXAMPLE, "`healthy` ou `degraded`"),
         status.HTTP_503_SERVICE_UNAVAILABLE: {
             "model": HealthResponse,
-            "description": "`unhealthy` : aucune donnée disponible",
-        }
+            **json_example(UNHEALTHY_EXAMPLE, "`unhealthy` : aucune donnée disponible"),
+        },
     },
 )
 async def get_health(data: Data, response: Response) -> HealthResponse:

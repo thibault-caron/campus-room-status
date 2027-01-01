@@ -1,0 +1,667 @@
+{
+  "info": {
+    "name": "Campus Room Status",
+    "description": "La dispo, en direct. API en lecture seule de disponibilité des salles.\n\nChoisir un environnement qui définit `baseUrl`, `roomCode` et `buildingId`. Chaque requête contient des tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Supervision",
+      "item": [
+        {
+          "name": "État du service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"200, ou 503 si unhealthy\", () => pm.response.to.have.status(body.status === \"unhealthy\" ? 503 : 200));",
+                  "pm.test(\"Format du contrat\", () => {",
+                  "    pm.expect(body.status).to.be.oneOf([\"healthy\", \"degraded\", \"unhealthy\"]);",
+                  "    pm.expect(body).to.include.all.keys(\"version\", \"google_admin_api_connected\", \"google_calendar_api_connected\", \"last_sync\", \"response_time_ms\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "`healthy`, `degraded` (données en cache servies) ou `unhealthy` (aucune donnée, HTTP 503)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bâtiments",
+      "item": [
+        {
+          "name": "Liste des bâtiments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Format du contrat\", () => {",
+                  "    pm.expect(body.timestamp).to.match(/Z$/);",
+                  "    pm.expect(body.buildings).to.be.an(\"array\").that.is.not.empty;",
+                  "    body.buildings.forEach((b) => pm.expect(b).to.have.all.keys(\"id\", \"name\", \"address\", \"floors\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buildings"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Salles",
+      "item": [
+        {
+          "name": "Toutes les salles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"count = nombre de salles\", () => pm.expect(body.count).to.eql(body.rooms.length));",
+                  "pm.test(\"Format du contrat\", () => {",
+                  "    pm.expect(body.timestamp).to.match(/Z$/);",
+                  "    pm.expect(body.filters).to.eql({});",
+                  "    pm.expect(body.rooms).to.be.an(\"array\").that.is.not.empty;",
+                  "    body.rooms.forEach((r) => pm.expect(r).to.include.all.keys(\"code\", \"name\", \"building\", \"floor\", \"capacity\", \"type\", \"status\", \"current_event\", \"next_event\"));",
+                  "});",
+                  "pm.test(\"Statut cohérent avec current_event\", () => body.rooms.forEach((r) => {",
+                  "    const busy = [\"occupied\", \"maintenance\"].includes(r.status);",
+                  "    pm.expect(r.current_event !== null, r.code).to.eql(busy);",
+                  "}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Salles disponibles d'un bâtiment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"count = nombre de salles\", () => pm.expect(body.count).to.eql(body.rooms.length));",
+                  "pm.test(\"Filtres appliqués et rappelés\", () => {",
+                  "    pm.expect(body.filters).to.eql({ building: pm.variables.get(\"buildingId\"), status: \"available\" });",
+                  "    body.rooms.forEach((r) => {",
+                  "        pm.expect(r.building.id).to.eql(pm.variables.get(\"buildingId\"));",
+                  "        pm.expect(r.status).to.eql(\"available\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms?building={{buildingId}}&status=available",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "building",
+                  "value": "{{buildingId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "available"
+                }
+              ]
+            },
+            "description": "La liste peut être vide si tout est occupé."
+          },
+          "response": []
+        },
+        {
+          "name": "TP d'au moins 20 places, par capacité",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"count = nombre de salles\", () => pm.expect(body.count).to.eql(body.rooms.length));",
+                  "pm.test(\"Filtrées et triées\", () => {",
+                  "    const capacities = body.rooms.map((r) => r.capacity);",
+                  "    body.rooms.forEach((r) => pm.expect(r.type).to.eql(\"TP\"));",
+                  "    capacities.forEach((c) => pm.expect(c).to.be.at.least(20));",
+                  "    pm.expect(capacities).to.eql([...capacities].sort((a, b) => a - b));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms?type=TP&capacity_min=20&sort=capacity&order=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "TP"
+                },
+                {
+                  "key": "capacity_min",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "capacity"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Salles en maintenance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"count = nombre de salles\", () => pm.expect(body.count).to.eql(body.rooms.length));",
+                  "pm.test(\"Toutes en maintenance\", () => body.rooms.forEach((r) => pm.expect(r.status).to.eql(\"maintenance\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms?status=maintenance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "maintenance"
+                }
+              ]
+            },
+            "description": "Salles dont l'événement en cours contient un mot-clé de maintenance."
+          },
+          "response": []
+        },
+        {
+          "name": "Détail d'une salle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Format du contrat\", () => {",
+                  "    pm.expect(body.room).to.include.all.keys(\"code\", \"name\", \"building\", \"floor\", \"capacity\", \"type\", \"status\", \"current_event\", \"next_event\", \"schedule_today\");",
+                  "    pm.expect(body.room.code).to.eql(pm.variables.get(\"roomCode\"));",
+                  "});",
+                  "pm.test(\"Planning du jour chronologique\", () => {",
+                  "    const starts = body.room.schedule_today.map((e) => e.start);",
+                  "    pm.expect(starts).to.eql([...starts].sort());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomCode}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Planning",
+      "item": [
+        {
+          "name": "Planning du jour (défaut)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Format du contrat\", () => {",
+                  "    pm.expect(body).to.have.all.keys(\"room_code\", \"period\", \"events\");",
+                  "    pm.expect(body.events).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomCode}}/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomCode}}",
+                "schedule"
+              ]
+            },
+            "description": "Sans paramètre : aujourd'hui, à l'heure du campus."
+          },
+          "response": []
+        },
+        {
+          "name": "Planning de la semaine prochaine",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lundi prochain -> lundi suivant (AAAA-MM-JJ)",
+                  "const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}-${String(d.getDate()).padStart(2, \"0\")}`;",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));",
+                  "pm.collectionVariables.set(\"periodStart\", day(d));",
+                  "d.setDate(d.getDate() + 7);",
+                  "pm.collectionVariables.set(\"periodEnd\", day(d));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Période rappelée\", () => pm.expect(body.period).to.eql({",
+                  "    start: pm.collectionVariables.get(\"periodStart\"),",
+                  "    end: pm.collectionVariables.get(\"periodEnd\"),",
+                  "}));",
+                  "pm.test(\"Événements chronologiques\", () => {",
+                  "    const starts = body.events.map((e) => e.start);",
+                  "    pm.expect(starts).to.eql([...starts].sort());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomCode}}/schedule?start={{periodStart}}&end={{periodEnd}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomCode}}",
+                "schedule"
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "{{periodStart}}"
+                },
+                {
+                  "key": "end",
+                  "value": "{{periodEnd}}"
+                }
+              ]
+            },
+            "description": "De lundi prochain au lundi suivant. `end` est exclu. Les dates sont calculées avant l'envoi."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Erreurs",
+      "item": [
+        {
+          "name": "400 - paramètre invalide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 INVALID_PARAMETER\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"INVALID_PARAMETER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms?capacity_min=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "capacity_min",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "400 - statut inconnu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 INVALID_PARAMETER\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"INVALID_PARAMETER\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms?status=libre",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "libre"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "400 - période invalide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 INVALID_DATE_RANGE\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"INVALID_DATE_RANGE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomCode}}/schedule?start=2025-01-24&end=2025-01-23",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomCode}}",
+                "schedule"
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2025-01-24"
+                },
+                {
+                  "key": "end",
+                  "value": "2025-01-23"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "404 - salle inconnue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 ROOM_NOT_FOUND\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"ROOM_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/XXX",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "XXX"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "404 - URL inconnue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 NOT_FOUND\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/inconnu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inconnu"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "405 - lecture seule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"405 METHOD_NOT_ALLOWED\", () => {",
+                  "    pm.response.to.have.status(405);",
+                  "    pm.expect(pm.response.json().error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Exécuté après chaque requête",
+          "pm.test(\"Réponse JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+          "if (pm.response.code >= 400 && pm.request.url.getPath().endsWith(\"/health\") === false) {",
+          "    pm.test(\"Format d'erreur standard\", () => pm.expect(pm.response.json().error).to.have.all.keys(\"code\", \"message\", \"timestamp\"));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "periodStart",
+      "value": ""
+    },
+    {
+      "key": "periodEnd",
+      "value": ""
+    }
+  ]
+}

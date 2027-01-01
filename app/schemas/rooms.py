@@ -6,15 +6,17 @@ from app.schemas.common import BuildingRef, Event, RoomStatus, UtcDatetime
 
 
 class Room(BaseModel):
-    code: str = Field(description="Room identifier = Google `resourceName`.")
+    code: str = Field(description="Identifiant de la salle (`resourceName` dans Google).")
     name: str
-    building: BuildingRef | None = Field(description="`null` when the resource has no building.")
+    building: BuildingRef | None = Field(description="`null` si la salle n'a pas de bâtiment.")
     floor: str | None
     capacity: int = Field(ge=0)
     type: str
     status: RoomStatus
-    current_event: Event | None
-    next_event: Event | None
+    current_event: Event | None = Field(description="`null` si la salle est libre.")
+    next_event: Event | None = Field(
+        description="Prochain événement d'ici demain soir, sinon `null`."
+    )
 
 
 def _omitted_if_none(value: object) -> bool:
@@ -22,7 +24,7 @@ def _omitted_if_none(value: object) -> bool:
 
 
 class RoomFilters(BaseModel):
-    """Echo of the filters given in the query string. Filters not given are omitted."""
+    """Rappel des filtres reçus. Les filtres non fournis sont omis."""
 
     building: str | None = Field(default=None, exclude_if=_omitted_if_none)
     type: str | None = Field(default=None, exclude_if=_omitted_if_none)
@@ -39,9 +41,7 @@ class RoomsResponse(BaseModel):
 
 
 class RoomDetail(Room):
-    schedule_today: list[Event] = Field(
-        description="Events of the current campus day, chronological."
-    )
+    schedule_today: list[Event] = Field(description="Événements du jour, par ordre chronologique.")
 
 
 class RoomDetailResponse(BaseModel):
@@ -51,7 +51,7 @@ class RoomDetailResponse(BaseModel):
 
 class Period(BaseModel):
     start: dt.date
-    end: dt.date = Field(description="Exclusive: `start=2025-01-23&end=2025-01-24` is one day.")
+    end: dt.date = Field(description="Exclu.")
 
 
 class ScheduleResponse(BaseModel):
