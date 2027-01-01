@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # --- Rate limiting ------------------------------------------------------
     rate_limit: str = "100/minute"
 
+    # --- CORS ---------------------------------------------------------------
+    cors_origins: Annotated[list[str], NoDecode] = ["*"]
+
     # --- Data provider ------------------------------------------------------
     google_provider: Literal["mock", "google"] = "mock"
 
@@ -50,6 +53,8 @@ class Settings(BaseSettings):
     # Mock provider: simulate Google outages (degraded-mode demo)
     mock_fail_admin: bool = False
     mock_fail_calendar: bool = False
+    # Expose PUT /mock/outage to start/stop an outage while running
+    mock_controls: bool = False
 
     @field_validator("campus_timezone")
     @classmethod
@@ -67,6 +72,14 @@ class Settings(BaseSettings):
             parse_many(value)
         except ValueError as exc:
             raise ValueError(f"invalid rate limit {value!r}, expected e.g. '100/minute'") from exc
+        return value
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        """Comma-separated; empty disables CORS. Browsers send origins without trailing slash."""
+        if isinstance(value, str):
+            return [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
         return value
 
     @field_validator("maintenance_keywords", mode="before")

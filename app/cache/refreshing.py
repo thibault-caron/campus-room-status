@@ -92,8 +92,16 @@ class RefreshingValue[T]:
         """Used by the periodic refresher. Never raises (failures are logged)."""
         now = self._clock()
         if self.is_stale(now) and self._may_retry(now):
-            with contextlib.suppress(Exception):  # already logged in _run
-                await asyncio.shield(self._shared_refresh())
+            await self._refresh_quietly()
+
+    async def refresh(self) -> None:
+        """Load again now, ignoring TTL and retry delay. Never raises (failures are logged)."""
+        await self.wait_idle()  # an in-flight load may have started before the caller's change
+        await self._refresh_quietly()
+
+    async def _refresh_quietly(self) -> None:
+        with contextlib.suppress(Exception):  # already logged in _run
+            await asyncio.shield(self._shared_refresh())
 
     async def wait_idle(self) -> None:
         """Wait for an in-flight refresh, if any (tests, shutdown)."""

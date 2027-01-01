@@ -135,6 +135,11 @@ class CampusData:
         await self._directory.refresh_if_stale()
         await self._window.refresh_if_stale()
 
+    async def refresh_now(self) -> None:
+        """Refresh both levels whatever their age or last failure. Failures are logged."""
+        await self._directory.refresh()
+        await self._window.refresh()
+
     async def _refresh_loop(self) -> None:
         while True:
             await asyncio.sleep(REFRESH_TICK_SECONDS)

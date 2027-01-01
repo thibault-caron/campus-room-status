@@ -67,12 +67,14 @@ the variable.
 | `CACHE_EVENTS_TTL` | `120` | See [cache.md](cache.md) |
 | `CACHE_RETRY_DELAY` | `30` | See [cache.md](cache.md) |
 | `RATE_LIMIT` | `100/minute` | Requests per client IP, shared by all routes except `/health` |
+| `CORS_ORIGINS` | `*` | Web pages allowed to call the API from a browser: `*`, or comma-separated origins. Empty: same origin only |
 | `GOOGLE_PROVIDER` | `mock` | `mock` or `google` |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | empty | Required with `google`. See [google-setup.md](google-setup.md) |
 | `GOOGLE_ADMIN_EMAIL` | empty | Required with `google` |
 | `GOOGLE_CUSTOMER_ID` | `my_customer` | The default means "the customer of the admin account" |
 | `MOCK_FAIL_ADMIN` | `false` | Mock only: the Admin SDK fails from startup |
 | `MOCK_FAIL_CALENDAR` | `false` | Mock only: the Calendar API fails from startup |
+| `MOCK_CONTROLS` | `false` | Mock only: adds `PUT /mock/outage`. See [cache.md](cache.md#demo-the-degraded-mode) |
 
 ## Run on a server
 
@@ -88,15 +90,18 @@ uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000
   all clients appear to have the proxy's IP and share one rate-limit budget.
 - **Monitoring**: poll `GET /api/v1/health`. It returns 200 for `healthy` and `degraded`, and 503
   for `unhealthy`.
-- **Browser clients on another origin** (for example, a corridor screen web page) are blocked by
-  the browser, because the API does not send CORS headers. Serve the page from the same origin
-  through a reverse proxy, or call the API from the screen's own backend.
+- **Browser clients** (for example, a corridor screen web page) can call the API from any origin by
+  default. To allow only known pages, list their origins in `CORS_ORIGINS`, with the scheme and
+  port: `https://screens.campus.example`. CORS only restricts browsers; it is not access control.
 
 ## Postman
 
-1. In Postman, import both files of [`postman/`](../postman/).
+1. In Postman, import the files of [`postman/`](../postman/).
 2. Select the **Campus Room Status - local** environment.
 3. Send requests one by one, or run the whole collection: each request has tests.
+
+The **Campus Room Status - mode dégradé** collection is a separate demo that needs
+`MOCK_CONTROLS=true`: see [cache.md](cache.md#demo-the-degraded-mode).
 
 To test another API that follows the class contract, change `baseUrl`, `roomCode` and `buildingId`
 in the environment.

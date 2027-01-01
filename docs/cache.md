@@ -49,24 +49,39 @@ schedule outside today and tomorrow, or any request after a failed startup.
 second day, the cache holds no event for the current day and rooms appear `available`. Monitor
 `degraded` and `last_sync` to act before that.
 
-## Try it
+## Demo the degraded mode
 
-Start with a simulated outage. The cache is empty, so this shows the `unhealthy` case:
+Start the server on the mock with the outage switch enabled:
+
+```bash
+MOCK_CONTROLS=true uv run uvicorn app.main:app
+```
+
+Then run the requests of the **Campus Room Status - mode dégradé** Postman collection in order, or
+use `curl`:
+
+```bash
+# 1. Calendar goes down: the answer says "degraded"
+curl -X PUT http://localhost:8000/mock/outage -H "Content-Type: application/json" -d '{"calendar": true}'
+
+# 2. The rooms are still served, 200
+curl http://localhost:8000/api/v1/rooms
+
+# 3. Calendar is back: the answer says "healthy"
+curl -X PUT http://localhost:8000/mock/outage -H "Content-Type: application/json" -d '{}'
+```
+
+`{"admin": true}` simulates an Admin SDK outage. The switch refreshes the cache at once, so there is
+no need to wait for an entry to expire. It does not exist with `GOOGLE_PROVIDER=google`. Anyone who
+can reach the server can use it, so enable it only for the demo.
+
+For the `unhealthy` case, make Google fail from startup, when the cache is empty:
 
 ```bash
 MOCK_FAIL_CALENDAR=true uv run uvicorn app.main:app
 ```
 
-- `/api/v1/health` answers 503 with `"status":"unhealthy"`.
-- `/api/v1/rooms` answers 503 `GOOGLE_UNAVAILABLE`.
-- `/api/v1/buildings` still answers 200: it only needs the Admin SDK.
-
-The `degraded` case needs an outage that begins after startup. `MOCK_FAIL_*` are read at startup
-only, so they cannot show it. The automated tests cover it:
-
-```bash
-uv run pytest tests/cache tests/api/test_health.py -v
-```
+`/health` and `/rooms` answer 503. `/buildings` still answers 200: it only needs the Admin SDK.
 
 ## Tuning
 
