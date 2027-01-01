@@ -1,6 +1,6 @@
 [project]
 name = "campus-room-status"
-version = "0.1.0"
+version = "1.0.0"
 description = "Read-only REST API exposing the real-time availability of campus rooms (Google Workspace Calendar resources)."
 readme = "README.md"
 license = "GPL-3.0-only"
