@@ -129,6 +129,28 @@ async def test_new_day_triggers_refresh_before_ttl(
         await data.stop()
 
 
+async def test_outage_longer_than_the_window(
+    data: CampusData, provider: CountingMockProvider, clock: FakeClock
+) -> None:
+    provider.fail_calendar = True
+    clock.now = datetime(2025, 1, 24, 23, 59, tzinfo=PARIS)  # last minute covered
+    await data.refresh_stale()
+    assert data.has_data
+    assert (await data.events_window()).day == NOW.date()
+
+    clock.now = datetime(2025, 1, 25, 0, 0, tzinfo=PARIS)  # nothing known about this day
+    await data.refresh_stale()
+    assert not data.has_data
+    with pytest.raises(GoogleUnavailable):
+        await data.events_window()
+    assert data.last_sync == NOW
+
+    provider.fail_calendar = False
+    clock.advance(seconds=30)  # retry delay elapsed: the request itself waits for fresh data
+    assert (await data.events_window()).day == clock().date()
+    assert data.has_data
+
+
 async def test_room_events_inside_window_need_no_call(
     data: CampusData, provider: CountingMockProvider
 ) -> None:

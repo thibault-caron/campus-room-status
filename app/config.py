@@ -74,6 +74,12 @@ class Settings(BaseSettings):
             raise ValueError(f"invalid rate limit {value!r}, expected e.g. '100/minute'") from exc
         return value
 
+    @field_validator("google_service_account_file", mode="before")
+    @classmethod
+    def _empty_path_is_missing(cls, value: object) -> object:
+        """`GOOGLE_SERVICE_ACCOUNT_FILE=` would otherwise become `Path(".")`."""
+        return None if isinstance(value, str) and not value.strip() else value
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

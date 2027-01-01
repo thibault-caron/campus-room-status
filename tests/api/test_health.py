@@ -115,6 +115,18 @@ async def test_degraded_then_recovered(
 
 
 @pytest.mark.anyio
+async def test_unhealthy_when_the_outage_outlasts_the_cached_days(
+    data: CampusData, provider: MockProvider, clock: FakeClock
+) -> None:
+    provider.fail_calendar = True
+    clock.advance(days=2)
+    await data.refresh_stale()
+    report = health_report(data)
+    assert report.status == "unhealthy"
+    assert report.last_sync == NOW
+
+
+@pytest.mark.anyio
 async def test_degraded_when_admin_down(
     data: CampusData, provider: MockProvider, clock: FakeClock
 ) -> None:

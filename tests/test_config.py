@@ -38,6 +38,14 @@ def test_google_provider_requires_credentials() -> None:
         make(google_provider="google")
 
 
+def test_empty_credentials_are_reported_as_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT_FILE", "")
+    monkeypatch.setenv("GOOGLE_ADMIN_EMAIL", "")
+    assert make().google_service_account_file is None
+    with pytest.raises(ValidationError, match="GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_ADMIN_EMAIL"):
+        make(google_provider="google")
+
+
 def test_google_provider_with_credentials() -> None:
     settings = make(
         google_provider="google",

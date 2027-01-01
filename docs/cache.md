@@ -37,7 +37,7 @@ schedule outside today and tomorrow, or any request after a failed startup.
 | --- | --- | --- |
 | Google works | Normal | `healthy`, 200 |
 | Google fails, data in cache | **Last known data, 200** | `degraded`, 200 |
-| Google fails, nothing in cache | `GOOGLE_UNAVAILABLE`, 503 | `unhealthy`, 503 |
+| Google fails, nothing in cache for today | `GOOGLE_UNAVAILABLE`, 503 | `unhealthy`, 503 |
 
 - After a failure, Google is not called again for that entry before `CACHE_RETRY_DELAY` (30 s).
 - Recovery is automatic: the next successful refresh brings `/health` back to `healthy`.
@@ -46,8 +46,9 @@ schedule outside today and tomorrow, or any request after a failed startup.
 - `last_sync` is the time of the last successful events refresh: the age of the data on screen.
 
 **Limit:** the events level covers two days. If the Calendar API stays down past the end of the
-second day, the cache holds no event for the current day and rooms appear `available`. Monitor
-`degraded` and `last_sync` to act before that.
+second day, nothing is known about the current day. `/rooms` and `/rooms/{code}` then answer 503
+`GOOGLE_UNAVAILABLE`, and `/health` is `unhealthy`, rather than showing every room as `available`.
+Monitor `degraded` and `last_sync` to act before that.
 
 ## Demo the degraded mode
 

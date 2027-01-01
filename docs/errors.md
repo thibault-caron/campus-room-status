@@ -28,7 +28,7 @@ The one exception is `GET /health`: when it answers 503, the body keeps the heal
 | 405 | `METHOD_NOT_ALLOWED` | `Méthode HTTP non autorisée` | Any method other than GET: the API is read-only |
 | 429 | `RATE_LIMIT_EXCEEDED` | `Trop de requêtes, réessayez dans <n> secondes` | More than `RATE_LIMIT` requests from one IP |
 | 500 | `INTERNAL_ERROR` | `Erreur interne du serveur` | Bug in the API. Details are in the server logs only |
-| 503 | `GOOGLE_UNAVAILABLE` | `Le service Google est indisponible et aucune donnée en cache n'est disponible` | Google fails and nothing is cached. See [cache.md](cache.md#when-google-is-unavailable) |
+| 503 | `GOOGLE_UNAVAILABLE` | `Le service Google est indisponible et aucune donnée en cache n'est disponible` | Google fails and nothing is cached for today. See [cache.md](cache.md#when-google-is-unavailable) |
 
 Any other HTTP error raised by the framework uses the code `HTTP_ERROR`.
 

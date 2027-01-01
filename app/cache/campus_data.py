@@ -105,6 +105,9 @@ class CampusData:
             retry_delay=retry_delay,
             clock=clock,
             expired=lambda window, now: window.day != today(now, self._tz),
+            # After an outage longer than the window, no event is known for now: answering
+            # "available" everywhere would be wrong.
+            usable=lambda window, now: window.start <= now < window.end,
         )
         self._schedules: KeyedRefreshingCache[tuple[str, datetime, datetime], list[CalendarEvent]]
         self._schedules = KeyedRefreshingCache(
@@ -169,7 +172,7 @@ class CampusData:
 
     @property
     def has_data(self) -> bool:
-        """Both levels are cached (fresh or stale), so every live endpoint can answer."""
+        """Both levels are cached (fresh or stale) and cover now: live endpoints can answer."""
         return self._directory.peek() is not None and self._window.peek() is not None
 
     @property

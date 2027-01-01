@@ -6,7 +6,8 @@
                         on failure raise `GoogleUnavailable` (-> 503);
 - value still fresh  -> return it;
 - value stale        -> return it **immediately** and refresh in the background;
-                        if the refresh fails the stale value keeps being served.
+                        if the refresh fails the stale value keeps being served;
+- value unusable     -> same as no value yet (too old to be served, see `usable`).
 
 After a failure, no new attempt is made before `retry_delay`, so a Google outage does not turn
 every request into a Google call.
@@ -43,14 +44,19 @@ class RefreshingValue[T]:
         retry_delay: timedelta,
         clock: Clock,
         expired: Callable[[T, datetime], bool] | None = None,
+        usable: Callable[[T, datetime], bool] | None = None,
     ):
-        """`expired(value, now)` adds a staleness rule on top of the TTL (e.g. "day changed")."""
+        """`expired(value, now)` adds a staleness rule on top of the TTL (e.g. "day changed").
+
+        `usable(value, now)` tells whether a stale value may still be served (default: always).
+        """
         self.name = name
         self._loader = loader
         self._ttl = ttl
         self._retry_delay = retry_delay
         self._clock = clock
         self._expired = expired
+        self._usable = usable
         self._entry: tuple[T, datetime] | None = None
         self._last_failure: datetime | None = None
         self._task: asyncio.Task[T] | None = None
@@ -58,8 +64,13 @@ class RefreshingValue[T]:
     # --- reading ----------------------------------------------------------------------------
 
     def peek(self) -> T | None:
-        """Cached value (fresh or stale) without triggering anything."""
-        return None if self._entry is None else self._entry[0]
+        """Cached value (fresh or stale, but usable) without triggering anything."""
+        if self._entry is None:
+            return None
+        value = self._entry[0]
+        if self._usable is not None and not self._usable(value, self._clock()):
+            return None
+        return value
 
     @property
     def fetched_at(self) -> datetime | None:
@@ -75,7 +86,8 @@ class RefreshingValue[T]:
 
     async def get(self) -> T:
         now = self._clock()
-        if self._entry is None:
+        value = self.peek()
+        if value is None:
             if not self._may_retry(now):
                 raise GoogleUnavailable()
             try:
@@ -84,7 +96,7 @@ class RefreshingValue[T]:
                 raise GoogleUnavailable() from exc
         if self.is_stale(now) and self._may_retry(now):
             self._shared_refresh().add_done_callback(_consume_exception)
-        return self._entry[0]
+        return value
 
     # --- refreshing -------------------------------------------------------------------------
 
